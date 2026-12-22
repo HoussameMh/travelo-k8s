@@ -42,7 +42,7 @@ spec:
             limits:   { cpu: 100m, memory: 128Mi }
       containers:
         - name: backend
-          image: houssamemh/travelo-backend:95363634
+          image: houssamemh/travelo-backend:763b58bf
           ports:
             - containerPort: 8080
               name: http
