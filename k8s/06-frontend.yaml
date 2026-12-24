@@ -35,7 +35,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: houssamemh/travelo-frontend:72099bdd
+          image: houssamemh/travelo-frontend:5a3e25ad
           ports:
             - containerPort: 3000
               name: http
