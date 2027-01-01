@@ -24,8 +24,8 @@ grafana:
     plugins: { preinstall_disabled: true }     # pas de plugins supplémentaires à télécharger ni à lancer
     unified_alerting: { enabled: false }       # les alertes sont gérées par Alertmanager
   resources:
-    requests: { cpu: 50m, memory: 120Mi }
-    limits: { memory: 300Mi }
+    requests: { cpu: 100m, memory: 250Mi }
+    limits: { memory: 600Mi }
   sidecar:
     resources:
       requests: { cpu: 5m, memory: 50Mi }
