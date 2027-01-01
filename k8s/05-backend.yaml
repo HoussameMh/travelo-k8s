@@ -3,6 +3,8 @@ kind: Service
 metadata:
   name: travelo-backend
   namespace: travelo
+  labels:
+    app: travelo-backend          # recherché par le ServiceMonitor
 spec:
   selector:
     app: travelo-backend
@@ -10,6 +12,9 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+    - name: metrics               # lu par Prometheus, absent de l'Ingress
+      port: 8081
+      targetPort: metrics
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -46,6 +51,8 @@ spec:
           ports:
             - containerPort: 8080
               name: http
+            - containerPort: 8081
+              name: metrics
           envFrom:
             - configMapRef:
                 name: travelo-config

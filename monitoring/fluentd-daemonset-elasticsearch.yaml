@@ -1,0 +1,112 @@
+# Fluentd (atelier de la séance 5) : un pod par nœud, qui lit les journaux de tous les conteneurs et les envoie à Elasticsearch
+# kubectl apply -f fluentd-daemonset-elasticsearch.yaml
+# Ajout par rapport à l'atelier : le backend écrit en JSON, Fluentd le découpe en champs (level, message, stack_trace...)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluentd-travelo
+  namespace: kube-system
+data:
+  travelo.conf: |
+    <filter kubernetes.var.log.containers.travelo-backend-**>
+      @type parser
+      key_name message
+      reserve_data true
+      reserve_time true
+      remove_key_name_field true
+      emit_invalid_record_to_error false
+      <parse>
+        @type json
+        time_key nil
+      </parse>
+    </filter>
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fluentd
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fluentd
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "namespaces"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fluentd
+roleRef:
+  kind: ClusterRole
+  name: fluentd
+  apiGroup: rbac.authorization.k8s.io
+subjects:
+  - kind: ServiceAccount
+    name: fluentd
+    namespace: kube-system
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluentd
+  namespace: kube-system
+  labels:
+    k8s-app: fluentd-logging
+    version: v1
+spec:
+  selector:
+    matchLabels:
+      k8s-app: fluentd-logging
+      version: v1
+  template:
+    metadata:
+      labels:
+        k8s-app: fluentd-logging
+        version: v1
+    spec:
+      serviceAccountName: fluentd
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          effect: NoSchedule
+      containers:
+        - name: fluentd
+          image: fluent/fluentd-kubernetes-daemonset:v1.19.4-debian-elasticsearch7-1.3
+          env:
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: FLUENT_ELASTICSEARCH_HOST
+              value: "elasticsearch-master.logging.svc.cluster.local"
+            - name: FLUENT_ELASTICSEARCH_PORT
+              value: "9200"
+            - name: FLUENT_ELASTICSEARCH_SCHEME
+              value: "http"
+            # Minikube utilise containerd : ses journaux sont au format CRI, pas au format JSON de Docker
+            - name: FLUENT_CONTAINER_TAIL_PARSER_TYPE
+              value: "cri"
+            - name: FLUENT_CONTAINER_TAIL_PARSER_TIME_FORMAT
+              value: "%Y-%m-%dT%H:%M:%S.%N%:z"
+          resources:
+            limits:
+              memory: 200Mi
+            requests:
+              cpu: 100m
+              memory: 200Mi
+          volumeMounts:
+            - name: varlog
+              mountPath: /var/log
+            - name: config-travelo
+              mountPath: /fluentd/etc/conf.d
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: config-travelo
+          configMap:
+            name: fluentd-travelo
+        - name: varlog
+          hostPath:
+            path: /var/log

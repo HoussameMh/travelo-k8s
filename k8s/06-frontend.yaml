@@ -3,6 +3,8 @@ kind: Service
 metadata:
   name: travelo-frontend
   namespace: travelo
+  labels:
+    app: travelo-frontend         # recherché par le ServiceMonitor
 spec:
   selector:
     app: travelo-frontend
@@ -10,6 +12,23 @@ spec:
     - name: http
       port: 3000
       targetPort: http
+    - name: metrics
+      port: 9113
+      targetPort: metrics
+---
+# Page de statistiques de Nginx, visible seulement depuis l'intérieur du pod
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: travelo-nginx-status
+  namespace: travelo
+data:
+  status.conf: |
+    server {
+        listen 127.0.0.1:8082;
+        access_log off;
+        location /stub_status { stub_status; }
+    }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -59,3 +78,21 @@ spec:
               port: http
             periodSeconds: 20
             failureThreshold: 3
+          volumeMounts:
+            - name: nginx-status
+              mountPath: /etc/nginx/conf.d/status.conf
+              subPath: status.conf
+        # Exporter : traduit la page de Nginx au format Prometheus
+        - name: exporter
+          image: nginx/nginx-prometheus-exporter:1.5.5
+          args: ["--nginx.scrape-uri=http://127.0.0.1:8082/stub_status"]
+          ports:
+            - containerPort: 9113
+              name: metrics
+          resources:
+            requests: { cpu: 5m,  memory: 12Mi }
+            limits:   { cpu: 50m, memory: 32Mi }
+      volumes:
+        - name: nginx-status
+          configMap:
+            name: travelo-nginx-status

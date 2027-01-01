@@ -1,0 +1,28 @@
+# Un ServiceMonitor dit à Prometheus quel Service lire, sur quel port et à quelle adresse.
+# Le label "release: prometheus" est obligatoire : c'est lui que Prometheus recherche.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: travelo-backend
+  namespace: travelo
+  labels: { release: prometheus }
+spec:
+  selector:
+    matchLabels: { app: travelo-backend }
+  endpoints:
+    - port: metrics
+      path: /actuator/prometheus
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: travelo-frontend
+  namespace: travelo
+  labels: { release: prometheus }
+spec:
+  selector:
+    matchLabels: { app: travelo-frontend }
+  endpoints:
+    - port: metrics
+      interval: 15s

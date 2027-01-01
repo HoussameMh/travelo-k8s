@@ -1,0 +1,14 @@
+# Valeurs du chart Elasticsearch (atelier de la séance 5, partie EFK)
+# helm install elasticsearch elastic/elasticsearch --version 7.17.3 -n logging --create-namespace -f elasticsearch-values.yaml
+replicas: 1                        # un seul nœud au lieu de 3 : le cluster n'a qu'une machine
+minimumMasterNodes: 1
+clusterHealthCheckParams: "wait_for_status=yellow&timeout=1s"   # sans copie des données, l'état normal est "yellow"
+esJavaOpts: "-Xmx384m -Xms384m"
+resources:
+  requests: { cpu: 200m, memory: 700Mi }
+  limits: { cpu: "1", memory: 900Mi }
+volumeClaimTemplate:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi

@@ -1,0 +1,10 @@
+# Valeurs du chart Kibana (atelier de la séance 5, partie EFK)
+# helm install kibana elastic/kibana --version 7.17.3 -n logging -f kibana-values.yaml
+extraEnvs:
+  - name: NODE_OPTIONS
+    value: "--max-old-space-size=400"   # limite la mémoire de Kibana
+resources:
+  requests: { cpu: 200m, memory: 450Mi }
+  limits: { cpu: "1", memory: 750Mi }
+service:
+  type: ClusterIP                  # accès par port-forward, comme dans l'atelier

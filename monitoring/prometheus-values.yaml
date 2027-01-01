@@ -1,0 +1,52 @@
+# Valeurs du chart kube-prometheus-stack, comme dans l'atelier de la séance 5.
+# helm install prometheus prometheus-community/kube-prometheus-stack --version 97.3.1 -n monitoring --create-namespace -f prometheus-values.yaml
+# Seule différence avec l'atelier : des limites de mémoire, car le cluster tient dans 3,5 Go.
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 30s            # une mesure toutes les 30 secondes
+    evaluationInterval: 30s        # les alertes sont évaluées au même rythme
+    retention: 2d                  # deux jours d'historique suffisent pour le PoC
+    resources:
+      requests: { cpu: 100m, memory: 300Mi }
+      limits: { memory: 700Mi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 30Mi }
+      limits: { memory: 80Mi }
+
+grafana:
+  defaultDashboardsTimezone: browser
+  resources:
+    requests: { cpu: 50m, memory: 120Mi }
+    limits: { memory: 300Mi }
+  sidecar:
+    resources:
+      requests: { cpu: 5m, memory: 50Mi }
+      limits: { memory: 120Mi }
+    dashboards:
+      searchNamespace: ALL         # charge aussi le tableau de bord Travelo, placé dans le namespace travelo
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 20m, memory: 40Mi }
+    limits: { memory: 120Mi }
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 10m, memory: 30Mi }
+    limits: { memory: 100Mi }
+
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 10m, memory: 20Mi }
+    limits: { memory: 60Mi }
+
+# Dans Minikube, ces composants n'écoutent que sur 127.0.0.1 : Prometheus ne peut pas les lire.
+# Les désactiver évite des cibles rouges et de fausses alertes.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }

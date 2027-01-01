@@ -1,0 +1,53 @@
+# Compte MySQL réservé à l'exporter : il lit les statistiques, jamais les données de Travelo.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: travelo-exporter
+  namespace: travelo
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: vault-travelo
+    kind: SecretStore
+  target:
+    name: travelo-exporter
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: password
+      remoteRef: { key: app/mysql, property: exporter_password }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: travelo-exporter-user
+  namespace: travelo
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          command: ["sh", "-c"]
+          args:
+            - |
+              until mysqladmin ping -h travelo-database --silent; do sleep 3; done
+              mysql -h travelo-database -uroot <<SQL
+              CREATE USER IF NOT EXISTS 'exporter'@'%' IDENTIFIED BY '$EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+              ALTER USER 'exporter'@'%' IDENTIFIED BY '$EXPORTER_PASSWORD';
+              GRANT PROCESS, REPLICATION CLIENT ON *.* TO 'exporter'@'%';
+              GRANT SELECT ON performance_schema.* TO 'exporter'@'%';
+              SQL
+              echo "Compte exporter pret."
+          env:
+            - name: MYSQL_PWD                  # lu par le client mysql, n'apparaît pas dans la commande
+              valueFrom:
+                secretKeyRef: { name: travelo-secret, key: MYSQL_ROOT_PASSWORD }
+            - name: EXPORTER_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: travelo-exporter, key: password }
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { cpu: 100m, memory: 128Mi }

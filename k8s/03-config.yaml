@@ -10,4 +10,6 @@ data:
   SPRING_DATASOURCE_USERNAME: travelo
   SPRING_JPA_SHOW_SQL: "false"
   LOGGING_LEVEL_ORG_HIBERNATE_TOOL_SCHEMA: INFO
+  # Une ligne JSON par événement : Kibana peut filtrer par niveau, et une erreur garde sa trace entière
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
   JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60"
