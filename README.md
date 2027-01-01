@@ -1,7 +1,7 @@
 # Travelo sur Kubernetes
 
 Manifests Kubernetes de l'application Travelo (React, Spring Boot, MySQL), déployée dans le namespace `travelo` d'un cluster Minikube.
-Devoir 2 du module « Conteneurisation des Applications » (ASEDS, INPT, 2026/2027).
+Devoirs 2, 3 et 4 du module « Conteneurisation des Applications » (ASEDS, INPT, 2026/2027).
 
 ## Contenu
 
@@ -18,6 +18,12 @@ Devoir 2 du module « Conteneurisation des Applications » (ASEDS, INPT, 2026/20
 | `k8s/07-pdb.yaml` | PodDisruptionBudget backend et frontend |
 | `k8s/08-ingress.yaml` | Ingress `frontend.exam.local` et `backend.exam.local` |
 | `k8s/09-seed.yaml` | Job qui insère des vols de test |
+| `k8s/10-secretstore.yaml`, `k8s/11-externalsecret.yaml` | Mots de passe MySQL lus dans Vault (External Secrets) |
+| `k8s/12-exporter-mysql.yaml` | Compte MySQL en lecture seule de l'exporter |
+| `k8s/13-servicemonitors.yaml` | Cibles Prometheus : backend, frontend et MySQL |
+| `k8s/14-alertes.yaml` | Règles d'alerte de Travelo |
+| `k8s/15-tableau-de-bord.yaml` | Tableau de bord Grafana « Travelo » |
+| `monitoring/` | Valeurs Helm de Prometheus, de l'exporter MySQL, d'Elasticsearch et de Kibana, manifest de Fluentd |
 | `demo/liveness-demo.yaml` | Pod de démonstration de la liveness probe |
 
 ## Déploiement
@@ -43,6 +49,27 @@ Ajouter au fichier `C:\Windows\System32\drivers\etc\hosts` :
 Puis lancer `minikube tunnel` et ouvrir http://frontend.exam.local.
 
 Images utilisées : `houssamemh/travelo-backend:1.0.4`, `houssamemh/travelo-frontend:1.0.1` (Docker Hub), `mysql:8.4`.
+
+## Observabilité (devoir 4)
+
+Métriques (Prometheus et Grafana), à installer avant `k8s/13` et `k8s/14`, qui utilisent ses types d'objets :
+
+```powershell
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm install prometheus prometheus-community/kube-prometheus-stack --version 97.3.1 -n monitoring --create-namespace -f monitoring/prometheus-values.yaml
+helm install mysql-exporter prometheus-community/prometheus-mysql-exporter --version 2.17.1 -n travelo -f monitoring/mysql-exporter-values.yaml
+```
+
+Logs (Elasticsearch, Fluentd et Kibana) :
+
+```powershell
+helm repo add elastic https://helm.elastic.co
+helm install elasticsearch elastic/elasticsearch --version 7.17.3 -n logging --create-namespace -f monitoring/elasticsearch-values.yaml
+helm install kibana elastic/kibana --version 7.17.3 -n logging -f monitoring/kibana-values.yaml
+kubectl apply -f monitoring/fluentd-daemonset-elasticsearch.yaml
+```
+
+Sur un poste de 8 Go, installer l'un puis l'autre, pas les deux en même temps.
 
 ## Bonus C : chart Helm
 

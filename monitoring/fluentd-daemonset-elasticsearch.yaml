@@ -91,9 +91,17 @@ spec:
               value: "cri"
             - name: FLUENT_CONTAINER_TAIL_PARSER_TIME_FORMAT
               value: "%Y-%m-%dT%H:%M:%S.%N%:z"
+            # Certains pods ont un label "app", d'autres "app.kubernetes.io/name" : Elasticsearch refuse ce mélange (erreur 400)
+            - name: FLUENT_KUBERNETES_METADATA_SKIP_LABELS
+              value: "true"
+            # Ne pas collecter les journaux de la collecte elle-même
+            - name: FLUENT_CONTAINER_TAIL_EXCLUDE_PATH
+              value: "/var/log/containers/fluentd-*,/var/log/containers/*_logging_*"
+            - name: FLUENT_ELASTICSEARCH_BUFFER_FLUSH_THREAD_COUNT
+              value: "2"
           resources:
             limits:
-              memory: 200Mi
+              memory: 400Mi        # 200 Mi dans l'atelier : Fluentd était arrêté par manque de mémoire (OOMKilled)
             requests:
               cpu: 100m
               memory: 200Mi
