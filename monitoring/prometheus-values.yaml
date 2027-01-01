@@ -1,6 +1,6 @@
 # Valeurs du chart kube-prometheus-stack, comme dans l'atelier de la séance 5.
 # helm install prometheus prometheus-community/kube-prometheus-stack --version 97.3.1 -n monitoring --create-namespace -f prometheus-values.yaml
-# Seule différence avec l'atelier : des limites de mémoire, car le cluster tient dans 3,5 Go.
+# Différence avec l'atelier : une version plus légère, car notre poste n'a que 8 Go de mémoire.
 
 prometheus:
   prometheusSpec:
@@ -19,6 +19,10 @@ alertmanager:
 
 grafana:
   defaultDashboardsTimezone: browser
+  grafana.ini:
+    analytics: { check_for_updates: false, check_for_plugin_updates: false, reporting_enabled: false }
+    plugins: { preinstall_disabled: true }     # pas de plugins supplémentaires à télécharger ni à lancer
+    unified_alerting: { enabled: false }       # les alertes sont gérées par Alertmanager
   resources:
     requests: { cpu: 50m, memory: 120Mi }
     limits: { memory: 300Mi }
@@ -50,3 +54,13 @@ kubeEtcd: { enabled: false }
 kubeControllerManager: { enabled: false }
 kubeScheduler: { enabled: false }
 kubeProxy: { enabled: false }
+
+# Le serveur d'API produit des dizaines de milliers de séries, inutiles pour suivre Travelo.
+kubeApiServer: { enabled: false }
+coreDns: { enabled: false }
+defaultRules:
+  rules:
+    kubeApiserverAvailability: false
+    kubeApiserverBurnrate: false
+    kubeApiserverHistogram: false
+    kubeApiserverSlos: false
